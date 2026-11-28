@@ -1,0 +1,28 @@
+# SCTE agent config (Phase 1: local file, one feed).
+# Copy to agent.yaml and run:  go run ./cmd/agent -config agent.yaml
+# Phase 2 replaces this file with config from the control plane.
+
+log_level: info            # debug | info | warn | error
+
+feed:
+  name: test-stream
+
+  input:
+    # caller: the agent connects to the sender (the dev test stream is a listener).
+    # listener: the agent waits for the sender to connect to it.
+    mode: caller
+    address: 127.0.0.1:9000  # IP:port. For a listener, ":9000" means all interfaces.
+    latency_ms: 500          # SRT latency; 0 = library default (120 ms)
+    # Encryption (10-79 characters). Prefer passphrase_env so the secret
+    # lives in agent/.env.local instead of this file:
+    # passphrase_env: SRT_INPUT_PASSPHRASE
+    # stream_id: ""          # sent when calling, if the server needs it
+    read_timeout_ms: 5000    # no data this long = input lost, reconnect
+
+  output:
+    # Always an SRT listener. 0.0.0.0 lets the TSDuck check container reach
+    # it through host.docker.internal; use 127.0.0.1 to keep it on this Mac.
+    address: 0.0.0.0:9100
+    latency_ms: 500
+    max_receivers: 4
+    # passphrase_env: SRT_OUTPUT_PASSPHRASE

@@ -114,7 +114,9 @@ type SpliceInfo struct {
 }
 
 // Command is a splice command.
-type Command interface{ encode() (typ byte, body []byte) }
+type Command interface {
+	encode() (typ byte, body []byte)
+}
 
 // SpliceNull is the splice_null command.
 type SpliceNull struct{}

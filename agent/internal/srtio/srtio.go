@@ -7,9 +7,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/rand/v2"
 	"net"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -22,8 +24,29 @@ const LivePayloadSize = 1316
 
 var initOnce sync.Once
 
-// Init starts the SRT library. It is safe to call more than once.
-func Init() { initOnce.Do(srtgo.InitSRT) }
+// Init starts the SRT library and routes its log output to slog.Default().
+// It is safe to call more than once.
+func Init() {
+	initOnce.Do(func() {
+		srtgo.InitSRT()
+		srtgo.SrtSetLogLevel(srtgo.SrtLogLevelWarning)
+		srtgo.SrtSetLogHandler(libsrtLog)
+	})
+}
+
+// libsrtLog forwards libsrt messages to slog. The accept-poll message is
+// expected (we poll Accept with deadlines) and dropped.
+func libsrtLog(level srtgo.SrtLogLevel, file string, line int, area, msg string) {
+	msg = strings.TrimSpace(msg)
+	if strings.Contains(msg, "no pending connection available") {
+		return
+	}
+	lvl := slog.LevelWarn
+	if level <= srtgo.SrtLogLevelErr {
+		lvl = slog.LevelError
+	}
+	slog.Default().Log(context.Background(), lvl, msg, "event", "libsrt", "area", area)
+}
 
 // Cleanup releases the SRT library at process exit.
 func Cleanup() { srtgo.CleanupSRT() }
