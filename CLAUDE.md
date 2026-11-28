@@ -67,5 +67,9 @@ pipeline is built as pluggable stages.
 - Test stream: docker compose -f dev/docker-compose.yml up --build -d
   (srt://127.0.0.1:9000, one receiver at a time); check with dev/verify.sh and
   dev/verify.sh cues. Details and cue schedule in dev/README.md.
-- Agent: cd agent && go test ./... && go run ./cmd/agent
+- Agent: cd agent && go test ./... && go run ./cmd/agent -config agent.yaml
+  (cp agent.example.yaml agent.yaml first; output on srt://127.0.0.1:9100,
+  check with SRT_PORT=9100 dev/verify.sh [cues]). Needs Go 1.26+ and the
+  one-time CGO_CFLAGS/CGO_LDFLAGS setup in README.md.
+- Golden files: cd agent && go test ./internal/cue -update
 - Web: pnpm --filter web dev
