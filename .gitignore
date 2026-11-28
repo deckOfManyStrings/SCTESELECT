@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Env and secrets (keep .env.example files)
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Build output
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Go binaries and build output
+/agent/bin/
+/agent/agent
+*.exe
+*.test
+*.out
+
+# Generated test stream media
+/dev/media/
+
+# OS / editor
+.DS_Store
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/

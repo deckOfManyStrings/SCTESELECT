@@ -64,6 +64,8 @@ pipeline is built as pluggable stages.
 
 ## Commands (keep this list up to date)
 - Local Supabase: supabase start / supabase db reset
-- Test stream: see dev/README.md
+- Test stream: docker compose -f dev/docker-compose.yml up --build -d
+  (srt://127.0.0.1:9000, one receiver at a time); check with dev/verify.sh and
+  dev/verify.sh cues. Details and cue schedule in dev/README.md.
 - Agent: cd agent && go test ./... && go run ./cmd/agent
 - Web: pnpm --filter web dev
