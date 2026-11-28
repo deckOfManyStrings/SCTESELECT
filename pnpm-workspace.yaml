@@ -1,0 +1,8 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Packages allowed to run install scripts (moved from apps/web by create-next-app).
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
