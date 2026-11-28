@@ -1,3 +1,5 @@
+github.com/Comcast/gots/v3 v3.0.1 h1:PIEgnAYzeocgKyTlFJM7KJpaXyHNSPqcXaPJ0n0UC2I=
+github.com/Comcast/gots/v3 v3.0.1/go.mod h1:+Z2Go1vwHu4+R8gb1jsTAZ4R4u9g2Jss0utdYFgm9WY=
 github.com/asticode/go-astikit v0.30.0 h1:DkBkRQRIxYcknlaU7W7ksNfn4gMFsB0tqMJflxkRsZA=
 github.com/asticode/go-astikit v0.30.0/go.mod h1:h4ly7idim1tNhaVkdVBeXQZEE3L0xblP7fCWbgwipF0=
 github.com/asticode/go-astits v1.17.0 h1:KrDxalNhZ/GJkbgVweD5xxCA9XoaW7tHuFiJB/sAZxs=

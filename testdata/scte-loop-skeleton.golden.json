@@ -1,0 +1,325 @@
+[
+  {
+    "type": "pmt",
+    "at": "2026-01-01T00:00:00Z",
+    "pmt": {
+      "program_number": 1,
+      "pmt_pid": 4096,
+      "pcr_pid": 256,
+      "cue_pids": [
+        496
+      ],
+      "streams": [
+        {
+          "pid": 256,
+          "stream_type": 27
+        },
+        {
+          "pid": 257,
+          "stream_type": 15
+        },
+        {
+          "pid": 496,
+          "stream_type": 134
+        }
+      ]
+    }
+  },
+  {
+    "type": "cue",
+    "at": "2026-01-01T00:00:01.679211111Z",
+    "cue": {
+      "pid": 496,
+      "received_at": "2026-01-01T00:00:01.679211111Z",
+      "command": "time_signal",
+      "command_type": 6,
+      "crc_ok": true,
+      "pts_adjustment": 0,
+      "tier": 4095,
+      "splice_time_pts": 582000,
+      "splice_time": "2026-01-01T00:00:05.765522222Z",
+      "segmentations": [
+        {
+          "event_id": 1,
+          "cancel": false,
+          "type_id": 16,
+          "type_name": "Program Start",
+          "duration_pts": 54000000,
+          "duration_seconds": 600,
+          "upid_type": 9,
+          "upid": "SCTESELECT-TEST-PROGRAM",
+          "upid_hex": "5343544553454c4543542d544553542d50524f4752414d",
+          "segment_num": 1,
+          "segments_expected": 1
+        }
+      ],
+      "raw_hex": "fc304300000000000000fff00506fe0008e170002d022b43554549000000017fff000337f98009175343544553454c4543542d544553542d50524f4752414d10010178f0a825"
+    }
+  },
+  {
+    "type": "break_started",
+    "at": "2026-01-01T00:00:01.679211111Z",
+    "break": {
+      "kind": "segmentation",
+      "event_id": 1,
+      "segmentation_type_id": 16,
+      "segmentation_type_name": "Program Start",
+      "start": "2026-01-01T00:00:05.765522222Z",
+      "start_pts": 582000,
+      "planned_seconds": 600,
+      "auto_return": true
+    }
+  },
+  {
+    "type": "cue",
+    "at": "2026-01-01T00:00:56.199211111Z",
+    "cue": {
+      "pid": 496,
+      "received_at": "2026-01-01T00:00:56.199211111Z",
+      "command": "splice_insert",
+      "command_type": 5,
+      "crc_ok": true,
+      "pts_adjustment": 0,
+      "tier": 4095,
+      "splice_time_pts": 5532000,
+      "splice_time": "2026-01-01T00:01:00.765522222Z",
+      "splice_insert": {
+        "event_id": 101,
+        "cancel": false,
+        "out_of_network": true,
+        "program_splice": true,
+        "immediate": false,
+        "duration_pts": 5400000,
+        "duration_seconds": 60,
+        "auto_return": true,
+        "unique_program_id": 1,
+        "avail_num": 1,
+        "avails_expected": 3
+      },
+      "raw_hex": "fc302500000000000000fff01405000000657feffe00546960fe005265c00001010300001e1310eb"
+    }
+  },
+  {
+    "type": "break_started",
+    "at": "2026-01-01T00:00:56.199211111Z",
+    "break": {
+      "kind": "splice_insert",
+      "event_id": 101,
+      "start": "2026-01-01T00:01:00.765522222Z",
+      "start_pts": 5532000,
+      "planned_seconds": 60,
+      "auto_return": true
+    }
+  },
+  {
+    "type": "cue",
+    "at": "2026-01-01T00:01:56.2592Z",
+    "cue": {
+      "pid": 496,
+      "received_at": "2026-01-01T00:01:56.2592Z",
+      "command": "splice_insert",
+      "command_type": 5,
+      "crc_ok": true,
+      "pts_adjustment": 0,
+      "tier": 4095,
+      "splice_time_pts": 10932000,
+      "splice_time": "2026-01-01T00:02:00.765522222Z",
+      "splice_insert": {
+        "event_id": 101,
+        "cancel": false,
+        "out_of_network": false,
+        "program_splice": true,
+        "immediate": false,
+        "auto_return": false,
+        "unique_program_id": 1,
+        "avail_num": 1,
+        "avails_expected": 3
+      },
+      "raw_hex": "fc302000000000000000fff00f05000000657f4ffe00a6cf2000010103000066b7f912"
+    }
+  },
+  {
+    "type": "break_completed",
+    "at": "2026-01-01T00:01:56.2592Z",
+    "break": {
+      "kind": "splice_insert",
+      "event_id": 101,
+      "start": "2026-01-01T00:01:00.765522222Z",
+      "start_pts": 5532000,
+      "planned_seconds": 60,
+      "auto_return": true,
+      "end": "2026-01-01T00:02:00.765522222Z",
+      "end_pts": 10932000,
+      "actual_seconds": 60,
+      "end_reason": "cue_in"
+    }
+  },
+  {
+    "type": "cue",
+    "at": "2026-01-01T00:03:56.679211111Z",
+    "cue": {
+      "pid": 496,
+      "received_at": "2026-01-01T00:03:56.679211111Z",
+      "command": "splice_insert",
+      "command_type": 5,
+      "crc_ok": true,
+      "pts_adjustment": 0,
+      "tier": 4095,
+      "splice_time_pts": 21732000,
+      "splice_time": "2026-01-01T00:04:00.765522222Z",
+      "splice_insert": {
+        "event_id": 102,
+        "cancel": false,
+        "out_of_network": true,
+        "program_splice": true,
+        "immediate": false,
+        "duration_pts": 5400000,
+        "duration_seconds": 60,
+        "auto_return": true,
+        "unique_program_id": 1,
+        "avail_num": 2,
+        "avails_expected": 3
+      },
+      "raw_hex": "fc302500000000000000fff01405000000667feffe014b9aa0fe005265c0000102030000aac8e9f4"
+    }
+  },
+  {
+    "type": "break_started",
+    "at": "2026-01-01T00:03:56.679211111Z",
+    "break": {
+      "kind": "splice_insert",
+      "event_id": 102,
+      "start": "2026-01-01T00:04:00.765522222Z",
+      "start_pts": 21732000,
+      "planned_seconds": 60,
+      "auto_return": true
+    }
+  },
+  {
+    "type": "cue",
+    "at": "2026-01-01T00:04:56.398922222Z",
+    "cue": {
+      "pid": 496,
+      "received_at": "2026-01-01T00:04:56.398922222Z",
+      "command": "splice_insert",
+      "command_type": 5,
+      "crc_ok": true,
+      "pts_adjustment": 0,
+      "tier": 4095,
+      "splice_time_pts": 27132000,
+      "splice_time": "2026-01-01T00:05:00.765522222Z",
+      "splice_insert": {
+        "event_id": 102,
+        "cancel": false,
+        "out_of_network": false,
+        "program_splice": true,
+        "immediate": false,
+        "auto_return": false,
+        "unique_program_id": 1,
+        "avail_num": 2,
+        "avails_expected": 3
+      },
+      "raw_hex": "fc302000000000000000fff00f05000000667f4ffe019e0060000102030000e985496d"
+    }
+  },
+  {
+    "type": "break_completed",
+    "at": "2026-01-01T00:04:56.398922222Z",
+    "break": {
+      "kind": "splice_insert",
+      "event_id": 102,
+      "start": "2026-01-01T00:04:00.765522222Z",
+      "start_pts": 21732000,
+      "planned_seconds": 60,
+      "auto_return": true,
+      "end": "2026-01-01T00:05:00.765522222Z",
+      "end_pts": 27132000,
+      "actual_seconds": 60,
+      "end_reason": "cue_in"
+    }
+  },
+  {
+    "type": "cue",
+    "at": "2026-01-01T00:06:56.639211111Z",
+    "cue": {
+      "pid": 496,
+      "received_at": "2026-01-01T00:06:56.639211111Z",
+      "command": "splice_insert",
+      "command_type": 5,
+      "crc_ok": true,
+      "pts_adjustment": 0,
+      "tier": 4095,
+      "splice_time_pts": 37932000,
+      "splice_time": "2026-01-01T00:07:00.765522222Z",
+      "splice_insert": {
+        "event_id": 103,
+        "cancel": false,
+        "out_of_network": true,
+        "program_splice": true,
+        "immediate": false,
+        "duration_pts": 5400000,
+        "duration_seconds": 60,
+        "auto_return": true,
+        "unique_program_id": 1,
+        "avail_num": 3,
+        "avails_expected": 3
+      },
+      "raw_hex": "fc302500000000000000fff01405000000677feffe0242cbe0fe005265c00001030300001b1f36f2"
+    }
+  },
+  {
+    "type": "break_started",
+    "at": "2026-01-01T00:06:56.639211111Z",
+    "break": {
+      "kind": "splice_insert",
+      "event_id": 103,
+      "start": "2026-01-01T00:07:00.765522222Z",
+      "start_pts": 37932000,
+      "planned_seconds": 60,
+      "auto_return": true
+    }
+  },
+  {
+    "type": "cue",
+    "at": "2026-01-01T00:07:56.699188888Z",
+    "cue": {
+      "pid": 496,
+      "received_at": "2026-01-01T00:07:56.699188888Z",
+      "command": "splice_insert",
+      "command_type": 5,
+      "crc_ok": true,
+      "pts_adjustment": 0,
+      "tier": 4095,
+      "splice_time_pts": 43332000,
+      "splice_time": "2026-01-01T00:08:00.765522221Z",
+      "splice_insert": {
+        "event_id": 103,
+        "cancel": false,
+        "out_of_network": false,
+        "program_splice": true,
+        "immediate": false,
+        "auto_return": false,
+        "unique_program_id": 1,
+        "avail_num": 3,
+        "avails_expected": 3
+      },
+      "raw_hex": "fc302000000000000000fff00f05000000677f4ffe029531a00001030300007bbc3e81"
+    }
+  },
+  {
+    "type": "break_completed",
+    "at": "2026-01-01T00:07:56.699188888Z",
+    "break": {
+      "kind": "splice_insert",
+      "event_id": 103,
+      "start": "2026-01-01T00:07:00.765522222Z",
+      "start_pts": 37932000,
+      "planned_seconds": 60,
+      "auto_return": true,
+      "end": "2026-01-01T00:08:00.765522221Z",
+      "end_pts": 43332000,
+      "actual_seconds": 60,
+      "end_reason": "cue_in"
+    }
+  }
+]

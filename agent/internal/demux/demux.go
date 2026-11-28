@@ -50,7 +50,7 @@ func (a PMTInfo) equal(b PMTInfo) bool {
 // goroutine running Demuxer.Run, in stream order.
 type Handler interface {
 	// OnPMT is called when the program structure is first seen or changes.
-	OnPMT(info PMTInfo)
+	OnPMT(info PMTInfo, arrival time.Time)
 	// OnPCR is called for every PCR on the PCR PID.
 	OnPCR(pcr uint64, discontinuity bool, arrival time.Time)
 	// OnSection is called with each complete section on a SCTE-35 PID.
@@ -141,7 +141,7 @@ func (d *Demuxer) loop(dmx *astits.Demuxer) error {
 		case data.PAT != nil:
 			d.onPAT(data.PAT)
 		case data.PMT != nil && data.PID == d.pmtPID:
-			d.onPMT(data.PID, data.PMT)
+			d.onPMT(data.PID, data.PMT, d.r.cur.Arrival)
 		}
 	}
 }
@@ -191,7 +191,7 @@ func (d *Demuxer) onPAT(pat *astits.PATData) {
 	}
 }
 
-func (d *Demuxer) onPMT(pid uint16, pmt *astits.PMTData) {
+func (d *Demuxer) onPMT(pid uint16, pmt *astits.PMTData, arrival time.Time) {
 	info := PMTInfo{ProgramNumber: pmt.ProgramNumber, PMTPID: pid, PCRPID: pmt.PCRPID}
 	for _, es := range pmt.ElementaryStreams {
 		info.Streams = append(info.Streams, Stream{PID: es.ElementaryPID, StreamType: uint8(es.StreamType)})
@@ -216,7 +216,7 @@ func (d *Demuxer) onPMT(pid uint16, pmt *astits.PMTData) {
 		}
 	}
 	d.cue = next
-	d.h.OnPMT(info)
+	d.h.OnPMT(info, arrival)
 }
 
 // sourceReader adapts a Source to the io.Reader astits wants. astits reads

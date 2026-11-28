@@ -20,7 +20,7 @@ type recorder struct {
 	sections []string // "pid:len:firstbyte"
 }
 
-func (r *recorder) OnPMT(info PMTInfo) { r.pmts = append(r.pmts, info) }
+func (r *recorder) OnPMT(info PMTInfo, _ time.Time) { r.pmts = append(r.pmts, info) }
 func (r *recorder) OnPCR(pcr uint64, _ bool, _ time.Time) {
 	r.pcrs = append(r.pcrs, pcr)
 }
