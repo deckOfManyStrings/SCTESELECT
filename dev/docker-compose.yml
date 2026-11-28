@@ -1,0 +1,17 @@
+# Local test stream: a looping 10-minute test pattern with SCTE-35 cues,
+# served as an SRT listener on srt://127.0.0.1:9000.
+#
+#   docker compose -f dev/docker-compose.yml up --build
+#
+# See dev/README.md.
+services:
+  test-stream:
+    build: ./stream
+    image: scte-test-stream:dev
+    ports:
+      # SRT runs over UDP; Docker Desktop on macOS needs the /udp suffix.
+      - "9000:9000/udp"
+    volumes:
+      # Generated clip is cached here (git-ignored) so restarts are instant.
+      - ./media:/media
+    restart: unless-stopped
