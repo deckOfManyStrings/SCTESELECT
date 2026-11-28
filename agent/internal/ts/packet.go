@@ -49,6 +49,25 @@ func (p *Packet) adaptationLen() int {
 	return int(p[4])
 }
 
+// WellFormed reports whether the header and adaptation field are
+// structurally valid: sync byte, no transport error, adaptation field length
+// within the packet, and some content (adaptation field or payload).
+func (p *Packet) WellFormed() bool {
+	if p[0] != SyncByte || p.TEI() {
+		return false
+	}
+	afc := p[3] >> 4 & 0x3
+	switch afc {
+	case 0:
+		return false // reserved
+	case 2: // adaptation only
+		return p[4] == 183
+	case 3: // adaptation + payload
+		return p[4] <= 182
+	}
+	return true
+}
+
 // Discontinuity reports the adaptation field discontinuity_indicator.
 func (p *Packet) Discontinuity() bool {
 	return p.adaptationLen() > 0 && p[5]&0x80 != 0

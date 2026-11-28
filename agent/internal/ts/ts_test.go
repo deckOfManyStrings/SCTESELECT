@@ -277,3 +277,31 @@ func equalU16(a, b []uint16) bool {
 	}
 	return true
 }
+
+func TestWellFormed(t *testing.T) {
+	good := mkPacket(0x100, 0, false, nil)
+	pcr := mkPCRPacket(0x100, 1, false)
+	tests := []struct {
+		name string
+		mod  func(p *Packet)
+		base Packet
+		want bool
+	}{
+		{"payload only", func(*Packet) {}, good, true},
+		{"adaptation only", func(*Packet) {}, pcr, true},
+		{"no sync", func(p *Packet) { p[0] = 0 }, good, false},
+		{"TEI", func(p *Packet) { p[1] |= 0x80 }, good, false},
+		{"reserved AFC", func(p *Packet) { p[3] &^= 0x30 }, good, false},
+		{"AF too long", func(p *Packet) { p[3] |= 0x30; p[4] = 200 }, good, false},
+		{"AF-only wrong length", func(p *Packet) { p[4] = 100 }, pcr, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := tt.base
+			tt.mod(&p)
+			if got := p.WellFormed(); got != tt.want {
+				t.Fatalf("WellFormed = %v want %v", got, tt.want)
+			}
+		})
+	}
+}
