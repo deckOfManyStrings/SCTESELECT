@@ -1,6 +1,8 @@
 package cue
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"sort"
 	"time"
@@ -32,6 +34,8 @@ const (
 
 // Break is a paired cue-out/cue-in (or segmentation start/end).
 type Break struct {
+	// UID identifies the break across its start and end events.
+	UID      string `json:"uid"`
 	Kind     string `json:"kind"`
 	EventID  uint32 `json:"event_id"`
 	TypeID   *uint8 `json:"segmentation_type_id,omitempty"`
@@ -71,13 +75,15 @@ type Tracker struct {
 	// Grace is how long after a planned end to wait for the end cue before
 	// closing the break as duration_elapsed.
 	Grace time.Duration
+	// NewID returns a unique break ID (default: 16 random bytes, hex).
+	NewID func() string
 
 	open map[breakKey]*Break
 }
 
 // NewTracker returns an empty tracker.
 func NewTracker() *Tracker {
-	return &Tracker{Grace: defaultGrace, open: map[breakKey]*Break{}}
+	return &Tracker{Grace: defaultGrace, NewID: RandomID, open: map[breakKey]*Break{}}
 }
 
 // Open returns the currently open breaks, oldest first.
@@ -171,6 +177,7 @@ func (t *Tracker) start(k breakKey, at time.Time, pts *uint64, planned *float64,
 		ev = append(ev, t.close(oldest, t.open[oldest], at, nil, EndEvicted, BreakCompleted))
 	}
 	b := &Break{
+		UID:  t.NewID(),
 		Kind: k.kind, EventID: k.eventID, TypeID: typ, TypeName: typName,
 		Start: at, StartPTS: pts, PlannedSeconds: planned, AutoReturn: autoReturn,
 	}
@@ -226,4 +233,11 @@ func (t *Tracker) sortedKeys() []breakKey {
 		return fmt.Sprint(keys[i]) < fmt.Sprint(keys[j])
 	})
 	return keys
+}
+
+// RandomID returns 16 random bytes as hex (32 characters).
+func RandomID() string {
+	var b [16]byte
+	_, _ = rand.Read(b[:])
+	return hex.EncodeToString(b[:])
 }

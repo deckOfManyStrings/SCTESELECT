@@ -36,9 +36,11 @@ type Options struct {
 	Sink func(cue.Event)
 	// Stages to run between input and output. Phase 1: none.
 	Stages []pipeline.Stage
-	// StatsEvery is how often to log a feed_stats line (default 60 s,
-	// negative disables).
+	// StatsEvery is how often to emit stats (default: every wall-clock
+	// minute; negative disables).
 	StatsEvery time.Duration
+	// OnStats receives each MinuteStats. Optional.
+	OnStats func(MinuteStats)
 }
 
 // Feed is one running feed.
@@ -80,7 +82,7 @@ func New(cfg config.Feed, log *slog.Logger, opts Options) *Feed {
 		Address: cfg.Output.Address,
 		Options: srtio.Options{
 			LatencyMS:  cfg.Output.SRT.LatencyMS,
-			Passphrase: cfg.Output.SRT.ResolvedPassphrase(),
+			Passphrase: cfg.Output.SRT.Passphrase,
 		},
 		MaxReceivers: cfg.Output.MaxReceivers,
 		Log:          log.With("side", "output"),
@@ -90,7 +92,7 @@ func New(cfg config.Feed, log *slog.Logger, opts Options) *Feed {
 		Address: cfg.Input.Address,
 		Options: srtio.Options{
 			LatencyMS:  cfg.Input.SRT.LatencyMS,
-			Passphrase: cfg.Input.SRT.ResolvedPassphrase(),
+			Passphrase: cfg.Input.SRT.Passphrase,
 			StreamID:   cfg.Input.StreamID,
 		},
 		ReadTimeout: time.Duration(cfg.Input.ReadTimeoutMS) * time.Millisecond,
@@ -230,30 +232,86 @@ func (f *Feed) runMonitor(ctx context.Context) error {
 	return demux.New(f.log.With("side", "demux"), m).Run(ctx, &tapSource{ctx: ctx, ch: f.tap})
 }
 
+// MinuteStats summarizes one minute of a feed. Counters are deltas for
+// that minute; Receivers and InputConnected are sampled at the end.
+type MinuteStats struct {
+	Minute          time.Time `json:"minute"`
+	InputConnected  bool      `json:"input_connected"`
+	BytesIn         uint64    `json:"bytes_in"`
+	PacketsIn       uint64    `json:"packets_in"`
+	InputMbps       float64   `json:"input_mbps"`
+	Cues            uint64    `json:"cues"`
+	InputReconnects uint64    `json:"input_reconnects"`
+	MonitorDropped  uint64    `json:"monitor_dropped"`
+	Receivers       int       `json:"receivers"`
+}
+
+// Status is the feed's live state, for heartbeats.
+type Status struct {
+	FeedID         string `json:"feed_id"`
+	Name           string `json:"name"`
+	InputConnected bool   `json:"input_connected"`
+	Receivers      int    `json:"receivers"`
+	BytesIn        uint64 `json:"bytes_in"`
+	Cues           uint64 `json:"cues"`
+	Reconnects     uint64 `json:"input_reconnects"`
+}
+
+// Status returns the feed's live state.
+func (f *Feed) Status() Status {
+	return Status{
+		FeedID: f.cfg.ID, Name: f.cfg.Name, InputConnected: f.Connected(), Receivers: f.Receivers(),
+		BytesIn: f.stats.bytesIn.Load(), Cues: f.stats.cues.Load(), Reconnects: f.stats.reconnects.Load(),
+	}
+}
+
+// runStats emits a MinuteStats at each wall-clock minute boundary (or every
+// StatsEvery in tests) to the log and to Options.OnStats.
 func (f *Feed) runStats(ctx context.Context) error {
-	t := time.NewTicker(f.opts.StatsEvery)
-	defer t.Stop()
-	var lastBytes uint64
+	type snap struct{ bytes, packets, cues, reconnects, dropped uint64 }
+	take := func() snap {
+		return snap{f.stats.bytesIn.Load(), f.stats.packetsIn.Load(), f.stats.cues.Load(),
+			f.stats.reconnects.Load(), f.stats.tapDropped.Load()}
+	}
+	prev := take()
+	start := time.Now()
 	for {
+		// Next boundary: the top of the next minute, so rows line up with
+		// feed_stats_minutely.minute.
+		wait := time.Until(time.Now().Truncate(time.Minute).Add(time.Minute))
+		if f.opts.StatsEvery != time.Minute {
+			wait = f.opts.StatsEvery
+		}
+		t := time.NewTimer(wait)
 		select {
 		case <-ctx.Done():
+			t.Stop()
 			return ctx.Err()
 		case <-t.C:
 		}
-		b := f.stats.bytesIn.Load()
-		f.log.Info("feed stats", "event", "feed_stats",
-			"input_connected", f.Connected(),
-			"input_mbps", float64(b-lastBytes)*8/f.opts.StatsEvery.Seconds()/1e6,
-			"bytes_in", b,
-			"packets_in", f.stats.packetsIn.Load(),
-			"messages_out", f.stats.messagesOut.Load(),
-			"receivers", f.Receivers(),
-			"cues", f.stats.cues.Load(),
-			"input_reconnects", f.stats.reconnects.Load(),
-			"monitor_dropped", f.stats.tapDropped.Load(),
-			"resync_bytes_skipped", f.stats.resyncSkipped.Load(),
-		)
-		lastBytes = b
+		now := time.Now()
+		cur := take()
+		secs := now.Sub(start).Seconds()
+		ms := MinuteStats{
+			// The minute this summary covers (the one that just ended).
+			Minute:          now.Add(-time.Second).Truncate(time.Minute).UTC(),
+			InputConnected:  f.Connected(),
+			BytesIn:         cur.bytes - prev.bytes,
+			PacketsIn:       cur.packets - prev.packets,
+			Cues:            cur.cues - prev.cues,
+			InputReconnects: cur.reconnects - prev.reconnects,
+			MonitorDropped:  cur.dropped - prev.dropped,
+			Receivers:       f.Receivers(),
+		}
+		if secs > 0 {
+			ms.InputMbps = float64(ms.BytesIn) * 8 / secs / 1e6
+		}
+		prev, start = cur, now
+		f.log.Info("feed stats", "event", "feed_stats", "stats", ms,
+			"resync_bytes_skipped", f.stats.resyncSkipped.Load(), "messages_out", f.stats.messagesOut.Load())
+		if f.opts.OnStats != nil {
+			f.opts.OnStats(ms)
+		}
 	}
 }
 

@@ -66,7 +66,7 @@ func TestPassThroughEndToEnd(t *testing.T) {
 	var mu sync.Mutex
 	var cues []*cue.Cue
 	f := New(config.Feed{
-		Name:   "e2e",
+		ID: "e2e-feed", Name: "e2e", Enabled: true,
 		Input:  config.Input{Mode: "caller", Address: srcAddr, ReadTimeoutMS: 2000, SRT: config.SRT{LatencyMS: 120}},
 		Output: config.Output{Address: outAddr, MaxReceivers: 4, SRT: config.SRT{LatencyMS: 120}},
 	}, quiet(), Options{StatsEvery: -1, Sink: func(e cue.Event) {
