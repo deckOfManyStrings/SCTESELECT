@@ -20,7 +20,7 @@ next-env.d.ts
 # Go binaries and build output
 /agent/bin/
 /agent/agent
-/agent/agent.yaml
+/agent/state/
 *.exe
 *.test
 *.out

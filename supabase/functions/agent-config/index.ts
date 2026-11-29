@@ -13,7 +13,10 @@ Deno.serve(async (req) => {
   try {
     const config = await buildConfig(agent);
     const etag = `"${config.config_version}"`;
-    if (req.headers.get("if-none-match") === etag) {
+    // Proxies may weaken the ETag (W/"...") when they compress the body,
+    // so compare weakly, against every tag in the header.
+    const tags = (req.headers.get("if-none-match") ?? "").split(",").map((t) => t.trim().replace(/^W\//, ""));
+    if (tags.includes(etag)) {
       return new Response(null, { status: 304, headers: { etag } });
     }
     return json(config, 200, { etag });
