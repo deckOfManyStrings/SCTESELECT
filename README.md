@@ -6,7 +6,7 @@ cues to keep per output, and forwards the feed to one or more SRT destinations.
 - Project brief and rules: [`CLAUDE.md`](CLAUDE.md)
 - Build plan: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 
-**Status: Phase 2 (database and agent reporting) is complete.**
+**Status: Phase 3 (monitor UI) is complete.**
 
 ## Repo layout
 
@@ -139,13 +139,44 @@ Release builds set the version:
 go build -ldflags "-X github.com/deckOfManyStrings/SCTESELECT/agent/internal/version.Version=v0.1.0" -o bin/agent ./cmd/agent
 ```
 
-### Web
+### Web (monitor UI)
+
+The monitor: sign in, see your feeds with a status light, open one to watch
+its ad breaks on a 2-hour timeline and its cues in plain language, live.
+Click a cue for details; tick **Advanced** for every decoded field and the
+raw bytes.
 
 ```sh
-pnpm --filter web dev     # http://localhost:3000
-pnpm --filter web build
+supabase start && supabase db reset         # repo root
+cp apps/web/.env.example apps/web/.env.local # once; put the local
+                                             # PUBLISHABLE_KEY from `supabase status` in it
+pnpm --filter web dev                        # http://localhost:3000
+```
+
+Log in as `demo@example.com` / `demo-password` to see the demo feed (run the
+agent and the test stream to make it live). A new account gets its own empty
+workspace; to let it see the demo feed locally:
+`dev/join-demo.sh you@example.com`. Sign-in links and confirmation emails
+land in Mailpit locally: http://127.0.0.1:54324.
+
+Tests:
+
+```sh
+pnpm --filter web test        # unit tests (Vitest): cue wording, status rules, timeline layout
+pnpm --filter web test:e2e    # browser tests (Playwright) against local Supabase;
+                              # builds and starts the app if nothing runs on :3000
 pnpm --filter web lint
 ```
+
+What the screens show:
+
+- **Status light**: Live (agent heartbeat under 30 s old and input
+  connected), No input, Agent offline, No agent. Refreshes every 10 s.
+- **Live input stats** (rate, lost/retransmitted/dropped packets, round trip,
+  receivers) arrive with each agent heartbeat, every 10 s, over a private
+  Realtime channel only members of the feed's workspace can join.
+- **New cues** arrive through Supabase Realtime, usually well under a second
+  after the agent sends them.
 
 ### Supabase
 
@@ -171,6 +202,49 @@ Seed (local only): log in as `demo@example.com` / `demo-password` (admin of
 - The event payload contract is `packages/schema/agent-events.schema.json`.
 - If an Edge Function change does not show up locally, restart the runtime:
   `docker restart supabase_edge_runtime_SCTESELECT`.
+
+## Deploy (Supabase cloud + Vercel)
+
+Local Supabase stays the place to develop and test. To put the monitor
+online, use the cloud project `SCTESELECT` (ref `psuqbrylhjpsourjpptr`).
+Steps marked **you** need your passwords or dashboards; never paste secrets
+into a chat.
+
+1. **You:** link the repo to the project and push the schema. Both commands
+   ask for the database password (Supabase dashboard > Project Settings >
+   Database).
+   ```sh
+   supabase link --project-ref psuqbrylhjpsourjpptr
+   supabase db push            # applies supabase/migrations; never run seed.sql on cloud
+   ```
+2. Deploy the Edge Functions (no database password needed):
+   ```sh
+   supabase functions deploy agent-config agent-events agent-heartbeat
+   ```
+3. **You, Vercel:** import the GitHub repo, set **Root Directory** to
+   `apps/web` (framework: Next.js), and add these Environment Variables for
+   Production and Preview (dashboard > Project Settings > API keys):
+   - `NEXT_PUBLIC_SUPABASE_URL` = `https://psuqbrylhjpsourjpptr.supabase.co`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = the project's publishable key
+   Deploy, and note the site URL (e.g. `https://scteselect.vercel.app`).
+4. **You, Supabase dashboard > Authentication > URL Configuration:** set
+   **Site URL** to the Vercel URL and add `https://<your-vercel-url>/**` to
+   **Redirect URLs**, so sign-in and confirmation links come back to the site.
+5. Sign up on the Vercel site, confirm your email, and create your workspace.
+6. Create a cloud agent for your Mac (the token never leaves your Mac):
+   ```sh
+   dev/new-agent-token.sh you@example.com "Bobby's Mac"
+   ```
+   It writes `agent/.env.cloud.local` and prints a SQL snippet with only the
+   token's hash. **You:** paste it into the dashboard's SQL Editor and run it.
+7. Point your local agent at the cloud, with the test stream running:
+   ```sh
+   cd agent && set -a && . ./.env.cloud.local && set +a && go run ./cmd/agent
+   ```
+   The "Test stream" feed on the Vercel site goes Live and cues appear.
+
+After any new migration: `supabase db push`. After changing a function:
+`supabase functions deploy <name>`. Vercel redeploys on every push to `main`.
 
 ## Notes
 

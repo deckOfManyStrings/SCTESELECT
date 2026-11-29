@@ -75,4 +75,9 @@ pipeline is built as pluggable stages.
   check with SRT_PORT=9100 dev/verify.sh [cues]). Needs Go 1.26+ and the
   one-time CGO_CFLAGS/CGO_LDFLAGS setup in README.md.
 - Golden files: cd agent && go test ./internal/cue -update
-- Web: pnpm --filter web dev
+- Web: pnpm --filter web dev (apps/web/.env.local from .env.example; log in as
+  demo@example.com). Tests: pnpm --filter web test (Vitest), pnpm --filter web
+  test:e2e (Playwright, local Supabase). dev/join-demo.sh adds a local account
+  to Demo Org.
+- Deploy: README.md "Deploy". supabase db push / supabase functions deploy;
+  cloud agent token via dev/new-agent-token.sh (token stays on the Mac).
