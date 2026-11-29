@@ -106,6 +106,16 @@ docker run --rm --entrypoint ffprobe scte-test-stream:dev \
   srt://host.docker.internal:9000
 ```
 
+### Checking the agent's output
+
+The agent (Phase 1+) re-serves the feed on `srt://127.0.0.1:9100`. The same
+script checks it, and unlike port 9000 several receivers can connect at once:
+
+```sh
+SRT_PORT=9100 dev/verify.sh
+SRT_PORT=9100 dev/verify.sh cues 200
+```
+
 ## Troubleshooting
 
 - **`connection rejected ... too many client connections`**: another receiver
