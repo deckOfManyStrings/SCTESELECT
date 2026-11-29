@@ -1,8 +1,12 @@
 # packages/schema
 
-JSON Schemas shared by the agent (Go) and the web app (TypeScript):
+Contracts shared by the agent (Go), the Edge Functions and the web app
+(TypeScript).
 
-- rule sets (keep/drop rules per output) — Phase 4
-- cue events reported by the agent — Phase 2
-
-Generated TypeScript and Go types will live next to the schemas. Empty in Phase 0.
+- `agent-events.schema.json`: the body of `POST agent-events` (cues, breaks,
+  minute stats). The Go agent's output is validated against it in
+  `agent/internal/cloud` tests; `public.agent_ingest_events` consumes it.
+- `database.types.ts`: generated Supabase types. Regenerate after a
+  migration with `pnpm gen:types` (also copies them to
+  `supabase/functions/_shared/`).
+- Rule sets (keep/drop rules per output): Phase 4.

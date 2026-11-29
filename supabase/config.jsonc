@@ -465,6 +465,14 @@
     // },
   },
 
+  // Agent-facing functions authenticate with an agent token (not a Supabase
+  // JWT), checked inside the function. See supabase/functions/_shared/agent_auth.ts.
+  "functions": {
+    "agent-config": { "verify_jwt": false },
+    "agent-events": { "verify_jwt": false },
+    "agent-heartbeat": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

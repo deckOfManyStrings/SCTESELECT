@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -62,6 +63,8 @@ func runFile(t *testing.T, path string) []Event {
 	var events []Event
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	m := NewMonitor(log, func(e Event) { events = append(events, e) })
+	n := 0
+	m.SetIDGenerator(func() string { n++; return fmt.Sprintf("golden-break-%04d", n) })
 	if err := demux.New(log, m).Run(context.Background(), &fileSource{r: bufio.NewReader(f)}); err != nil {
 		t.Fatalf("demux: %v", err)
 	}

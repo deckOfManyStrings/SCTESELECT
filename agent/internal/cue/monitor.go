@@ -44,6 +44,10 @@ func NewMonitor(log *slog.Logger, sink func(Event)) *Monitor {
 	return &Monitor{log: log, sink: sink, tracker: NewTracker()}
 }
 
+// SetIDGenerator replaces the break ID generator (tests use a counter for
+// deterministic output).
+func (m *Monitor) SetIDGenerator(fn func() string) { m.tracker.NewID = fn }
+
 // Timeline exposes the PTS-to-wall-clock mapping (read-only use).
 func (m *Monitor) Timeline() *Timeline { return &m.tl }
 

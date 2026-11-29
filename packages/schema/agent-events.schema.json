@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://scteselect.dev/schema/agent-events.schema.json",
+  "title": "Agent event batch",
+  "description": "Body of POST agent-events. Produced by the Go agent (internal/cloud), consumed by supabase/functions/agent-events and public.agent_ingest_events.",
+  "type": "object",
+  "required": ["events"],
+  "additionalProperties": false,
+  "properties": {
+    "events": {
+      "type": "array",
+      "maxItems": 500,
+      "items": { "$ref": "#/$defs/event" }
+    }
+  },
+  "$defs": {
+    "uid": { "type": "string", "minLength": 8, "maxLength": 64 },
+    "uuid": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+    "time": { "type": "string", "format": "date-time" },
+    "pts": { "type": "integer", "minimum": 0, "maximum": 8589934591 },
+
+    "event": {
+      "type": "object",
+      "required": ["uid", "feed_id", "type", "at"],
+      "properties": {
+        "uid": { "$ref": "#/$defs/uid" },
+        "feed_id": { "$ref": "#/$defs/uuid" },
+        "type": { "enum": ["cue", "break_started", "break_completed", "break_cancelled", "feed_stats"] },
+        "at": { "$ref": "#/$defs/time" },
+        "summary": { "type": "string" },
+        "is_out": { "type": "boolean" },
+        "output_actions": {
+          "type": "object",
+          "additionalProperties": { "enum": ["kept", "dropped"] }
+        },
+        "cue": { "$ref": "#/$defs/cue" },
+        "break": { "$ref": "#/$defs/break" },
+        "stats": { "$ref": "#/$defs/stats" }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "cue" } } }, "then": { "required": ["cue"] } },
+        { "if": { "properties": { "type": { "enum": ["break_started", "break_completed", "break_cancelled"] } } }, "then": { "required": ["break"] } },
+        { "if": { "properties": { "type": { "const": "feed_stats" } } }, "then": { "required": ["stats"] } }
+      ]
+    },
+
+    "cue": {
+      "type": "object",
+      "required": ["pid", "received_at", "command", "command_type", "crc_ok", "pts_adjustment", "tier", "raw_hex"],
+      "additionalProperties": false,
+      "properties": {
+        "pid": { "type": "integer", "minimum": 0, "maximum": 8191 },
+        "received_at": { "$ref": "#/$defs/time" },
+        "command": { "type": "string" },
+        "command_type": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "crc_ok": { "type": "boolean" },
+        "error": { "type": "string" },
+        "pts_adjustment": { "$ref": "#/$defs/pts" },
+        "tier": { "type": "integer", "minimum": 0, "maximum": 4095 },
+        "splice_time_pts": { "$ref": "#/$defs/pts" },
+        "splice_time": { "$ref": "#/$defs/time" },
+        "splice_insert": { "$ref": "#/$defs/splice_insert" },
+        "segmentations": { "type": "array", "items": { "$ref": "#/$defs/segmentation" } },
+        "raw_hex": { "type": "string", "pattern": "^([0-9a-f]{2})*$" }
+      }
+    },
+
+    "splice_insert": {
+      "type": "object",
+      "required": ["event_id", "cancel", "out_of_network", "program_splice", "immediate", "auto_return",
+                   "unique_program_id", "avail_num", "avails_expected"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "cancel": { "type": "boolean" },
+        "out_of_network": { "type": "boolean" },
+        "program_splice": { "type": "boolean" },
+        "immediate": { "type": "boolean" },
+        "duration_pts": { "$ref": "#/$defs/pts" },
+        "duration_seconds": { "type": "number", "minimum": 0 },
+        "auto_return": { "type": "boolean" },
+        "unique_program_id": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "avail_num": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "avails_expected": { "type": "integer", "minimum": 0, "maximum": 255 }
+      }
+    },
+
+    "segmentation": {
+      "type": "object",
+      "required": ["event_id", "cancel", "type_id", "type_name", "upid_type", "segment_num", "segments_expected"],
+      "additionalProperties": false,
+      "properties": {
+        "event_id": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "cancel": { "type": "boolean" },
+        "type_id": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "type_name": { "type": "string" },
+        "duration_pts": { "type": "integer", "minimum": 0 },
+        "duration_seconds": { "type": "number", "minimum": 0 },
+        "upid_type": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "upid": { "type": "string" },
+        "upid_hex": { "type": "string", "pattern": "^([0-9a-f]{2})*$" },
+        "segment_num": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "segments_expected": { "type": "integer", "minimum": 0, "maximum": 255 }
+      }
+    },
+
+    "break": {
+      "type": "object",
+      "required": ["uid", "kind", "event_id", "start"],
+      "additionalProperties": false,
+      "properties": {
+        "uid": { "$ref": "#/$defs/uid" },
+        "kind": { "enum": ["splice_insert", "segmentation"] },
+        "event_id": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "segmentation_type_id": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "segmentation_type_name": { "type": "string" },
+        "start": { "$ref": "#/$defs/time" },
+        "start_pts": { "$ref": "#/$defs/pts" },
+        "planned_seconds": { "type": "number", "minimum": 0 },
+        "auto_return": { "type": "boolean" },
+        "end": { "$ref": "#/$defs/time" },
+        "end_pts": { "$ref": "#/$defs/pts" },
+        "actual_seconds": { "type": "number" },
+        "end_reason": { "enum": ["cue_in", "segmentation_end", "duration_elapsed", "missing_cue_in", "superseded", "cancelled", "evicted"] },
+        "repeats": { "type": "integer", "minimum": 0 }
+      }
+    },
+
+    "stats": {
+      "type": "object",
+      "required": ["minute", "input_connected"],
+      "additionalProperties": false,
+      "properties": {
+        "minute": { "$ref": "#/$defs/time" },
+        "input_connected": { "type": "boolean" },
+        "bytes_in": { "type": "integer", "minimum": 0 },
+        "packets_in": { "type": "integer", "minimum": 0 },
+        "input_mbps": { "type": "number", "minimum": 0 },
+        "cues": { "type": "integer", "minimum": 0 },
+        "input_reconnects": { "type": "integer", "minimum": 0 },
+        "monitor_dropped": { "type": "integer", "minimum": 0 },
+        "receivers": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

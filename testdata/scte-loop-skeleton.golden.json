@@ -60,6 +60,7 @@
     "type": "break_started",
     "at": "2026-01-01T00:00:01.679211111Z",
     "break": {
+      "uid": "golden-break-0001",
       "kind": "segmentation",
       "event_id": 1,
       "segmentation_type_id": 16,
@@ -103,6 +104,7 @@
     "type": "break_started",
     "at": "2026-01-01T00:00:56.199211111Z",
     "break": {
+      "uid": "golden-break-0002",
       "kind": "splice_insert",
       "event_id": 101,
       "start": "2026-01-01T00:01:00.765522222Z",
@@ -142,6 +144,7 @@
     "type": "break_completed",
     "at": "2026-01-01T00:01:56.2592Z",
     "break": {
+      "uid": "golden-break-0002",
       "kind": "splice_insert",
       "event_id": 101,
       "start": "2026-01-01T00:01:00.765522222Z",
@@ -187,6 +190,7 @@
     "type": "break_started",
     "at": "2026-01-01T00:03:56.679211111Z",
     "break": {
+      "uid": "golden-break-0003",
       "kind": "splice_insert",
       "event_id": 102,
       "start": "2026-01-01T00:04:00.765522222Z",
@@ -226,6 +230,7 @@
     "type": "break_completed",
     "at": "2026-01-01T00:04:56.398922222Z",
     "break": {
+      "uid": "golden-break-0003",
       "kind": "splice_insert",
       "event_id": 102,
       "start": "2026-01-01T00:04:00.765522222Z",
@@ -271,6 +276,7 @@
     "type": "break_started",
     "at": "2026-01-01T00:06:56.639211111Z",
     "break": {
+      "uid": "golden-break-0004",
       "kind": "splice_insert",
       "event_id": 103,
       "start": "2026-01-01T00:07:00.765522222Z",
@@ -310,6 +316,7 @@
     "type": "break_completed",
     "at": "2026-01-01T00:07:56.699188888Z",
     "break": {
+      "uid": "golden-break-0004",
       "kind": "splice_insert",
       "event_id": 103,
       "start": "2026-01-01T00:07:00.765522222Z",
