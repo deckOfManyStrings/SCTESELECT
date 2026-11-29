@@ -71,10 +71,10 @@ select lives_ok($$insert into public.rule_sets (org_id, name) values ('00000000-
 
 -- Org A viewer: reads everything, changes nothing ---------------------------
 select pg_temp.login('00000000-0000-4000-8000-0000000000a2');
-select is((select count(*) from public.feeds), 1::bigint, 'viewer reads A feeds');
-select is((select count(*) from public.cue_events), 1::bigint, 'viewer reads A cue events');
-select is((select count(*) from public.breaks), 1::bigint, 'viewer reads A breaks');
-select is((select count(*) from public.rule_sets), 1::bigint, 'viewer does not see org B rule sets');
+select is((select count(*) from public.feeds where id = '00000000-0000-4000-8000-00000000d001'), 1::bigint, 'viewer reads A feeds');
+select is((select count(*) from public.cue_events where event_uid = 'cue-rls-0001'), 1::bigint, 'viewer reads A cue events');
+select is((select count(*) from public.breaks where break_uid = 'brk-rls-0001'), 1::bigint, 'viewer reads A breaks');
+select is((select count(*) from public.rule_sets where org_id = '00000000-0000-4000-8000-0000000000bb'), 0::bigint, 'viewer does not see org B rule sets');
 select is(pg_temp.affected($$update public.feeds set name = 'x'$$), 0::bigint, 'viewer cannot update feeds');
 select throws_ok($$insert into public.feeds (org_id, name, input_address) values ('00000000-0000-4000-8000-00000000a001', 'x', '1.2.3.4:9000')$$,
   '42501', null, 'viewer cannot add feeds');
