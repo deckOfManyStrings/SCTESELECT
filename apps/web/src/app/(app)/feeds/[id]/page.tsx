@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { feedDetail } from "@/lib/data";
 import { FeedMonitor } from "./feed-monitor";
+import FeedNotFound from "./feed-not-found";
 
 export const metadata: Metadata = { title: "Feed" };
 
@@ -18,9 +18,11 @@ export default function FeedPage({ params }: { params: Params }) {
 
 async function Feed({ params }: { params: Params }) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  // Rendered in place (not notFound()): the page streams, and a missing
+  // feed and another workspace's feed must look the same.
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return <FeedNotFound />;
   const detail = await feedDetail(id);
-  if (!detail) notFound();
+  if (!detail) return <FeedNotFound />;
   return <FeedMonitor initial={detail} />;
 }
 

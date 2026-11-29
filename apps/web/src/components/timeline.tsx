@@ -10,7 +10,8 @@ const LANES = [
   { key: "other", label: "Other markers" },
 ] as const;
 
-const LABEL_W = 108;
+const LABEL_W_WIDE = 108;
+const LABEL_W_NARROW = 76;
 const LANE_H = 36;
 const BAR_H = 20;
 const CUE_H = 28;
@@ -29,11 +30,13 @@ export function Timeline(props: {
 }) {
   const { breaks, cues, windowMinutes, now, selectedCueId } = props;
   const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const [boxWidth, setBoxWidth] = useState(0);
+  const LABEL_W = boxWidth < 520 ? LABEL_W_NARROW : LABEL_W_WIDE;
+  const width = Math.max(0, boxWidth - LABEL_W - 4);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(Math.max(0, Math.floor(e.contentRect.width) - LABEL_W)));
+    const ro = new ResizeObserver(([e]) => setBoxWidth(Math.floor(e.contentRect.width)));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -69,7 +72,7 @@ export function Timeline(props: {
 
         {lanesInUse.map((l, i) => (
           <text key={l.key} x={0} y={i * LANE_H + LANE_H / 2 + 4} fontSize="12" fill="var(--muted)">
-            {l.label}
+            {LABEL_W === LABEL_W_NARROW && l.key === "other" ? "Other" : l.label}
           </text>
         ))}
         <text x={0} y={lanesInUse.length * LANE_H + CUE_H / 2 + 4} fontSize="12" fill="var(--muted)">

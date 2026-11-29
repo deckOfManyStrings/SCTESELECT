@@ -156,4 +156,11 @@ describe("layoutTimeline", () => {
   it("labels the axis on the step", () => {
     expect(layout.axis.map((a) => a.label)).toEqual(["10:00", "10:30", "11:00", "11:30", "12:00"]);
   });
+  it("widens the axis step when labels would collide", () => {
+    // 240 px for 2 h: 5-minute labels would be 10 px apart; 30 min gives 60 px.
+    const narrow = layoutTimeline({ start, end, width: 240, stepMinutes: 5, formatTime: (d) => d.toISOString().slice(11, 16), breaks: [], cues: [] });
+    const gaps = narrow.axis.slice(1).map((a, i) => a.x - narrow.axis[i].x);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(56);
+    expect(narrow.axis.map((a) => a.label)).toEqual(["10:00", "10:30", "11:00", "11:30", "12:00"]);
+  });
 });

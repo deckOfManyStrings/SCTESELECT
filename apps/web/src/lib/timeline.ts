@@ -75,11 +75,14 @@ export function layoutTimeline(args: {
   start: Date;
   end: Date;
   width: number;
-  /** axis step in minutes */
+  /** axis step in minutes (widened when labels would collide) */
   stepMinutes: number;
+  /** minimum pixels between axis labels */
+  minLabelGap?: number;
   formatTime: (d: Date) => string;
 }): Layout {
-  const { breaks, cues, start, end, width, stepMinutes, formatTime } = args;
+  const { breaks, cues, start, end, width, formatTime } = args;
+  const minGap = args.minLabelGap ?? 56;
   const t0 = start.getTime();
   const span = end.getTime() - t0;
   const x = (t: number) => ((t - t0) / span) * width;
@@ -111,6 +114,10 @@ export function layoutTimeline(args: {
   }
 
   const axis: AxisMark[] = [];
+  // Widen the step through 5, 10, 15, 30, 60 min until labels fit.
+  const steps = [args.stepMinutes, 10, 15, 30, 60, 120].filter((s) => s >= args.stepMinutes);
+  const pxPerMin = (width / span) * 60_000;
+  const stepMinutes = steps.find((s) => s * pxPerMin >= minGap) ?? steps[steps.length - 1];
   const step = stepMinutes * 60_000;
   for (let t = Math.ceil(t0 / step) * step; t <= end.getTime(); t += step) {
     axis.push({ x: x(t), label: formatTime(new Date(t)) });

@@ -1,7 +1,7 @@
 // Feed-view logic: which break a cue belongs to, and the one line that
 // answers "is this feed's ad signalling right, right now?". Pure; tested.
 
-import { formatDuration } from "./format";
+import { formatAgo, formatDuration } from "./format";
 import { breakKind, type BreakRow, type CueRow } from "./timeline";
 
 /** How close (ms) a cue's time must be to a break's start or end. */
@@ -61,7 +61,6 @@ export function finding(breaks: BreakRow[], cues: CueRow[], now: Date): Finding 
     .filter((b) => b.status === "completed" && b.end_at)
     .sort((a, b) => b.end_at!.localeCompare(a.end_at!))[0];
   if (last) {
-    const ago = (now.getTime() - new Date(last.end_at!).getTime()) / 1000;
     const lasted = last.actual_seconds != null ? formatDuration(last.actual_seconds) : "—";
     const plan = last.planned_seconds != null ? ` (planned ${formatDuration(last.planned_seconds)})` : "";
     const endedHow = last.end_reason === "cue_in" || last.end_reason === "segmentation_end"
@@ -73,7 +72,7 @@ export function finding(breaks: BreakRow[], cues: CueRow[], now: Date): Finding 
           : "";
     return {
       tone: endedHow && last.end_reason !== "duration_elapsed" ? "warn" : "ok",
-      text: `Last ad break ended ${formatDuration(ago)} ago and lasted ${lasted}${plan}${endedHow}`,
+      text: `Last ad break ended ${formatAgo(new Date(last.end_at!), now)} and lasted ${lasted}${plan}${endedHow}`,
     };
   }
   if (cues.length === 0) return { tone: "quiet", text: "No cues in this window yet" };
