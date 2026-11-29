@@ -6,7 +6,7 @@ cues to keep per output, and forwards the feed to one or more SRT destinations.
 - Project brief and rules: [`CLAUDE.md`](CLAUDE.md)
 - Build plan: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 
-**Status: Phase 1 (agent skeleton: SRT in, cues decoded, SRT out) is complete.**
+**Status: Phase 2 (database and agent reporting) is complete.**
 
 ## Repo layout
 
@@ -14,8 +14,8 @@ cues to keep per output, and forwards the feed to one or more SRT destinations.
 | ----------------- | ------------------------------------------------------------------ |
 | `apps/web`        | Control-plane web app: Next.js (App Router), strict TypeScript, Tailwind |
 | `agent`           | Media agent: Go module (`cmd/agent`, `internal/...`)              |
-| `packages/schema` | JSON Schemas shared by agent and web (from Phase 2)               |
-| `supabase`        | Supabase config; migrations, Edge Functions, seed (from Phase 2)  |
+| `packages/schema` | Agent event JSON Schema and generated database types              |
+| `supabase`        | Migrations, Edge Functions, seed, pgTAP tests                     |
 | `testdata`        | Sample `.ts` clips and golden files                               |
 | `dev`             | Local test stream (Docker + ffmpeg + TSDuck)                      |
 | `docs`            | Roadmap and design notes                                          |
@@ -63,34 +63,53 @@ docker compose -f dev/docker-compose.yml down            # stop
 
 ### Agent
 
-The agent receives one SRT feed, logs every SCTE-35 cue and every paired
-ad break as JSON lines on stdout, and serves the stream unchanged as an SRT
-listener on port 9100. Config is a local YAML file for now (Phase 2 moves
-it to the control plane).
+The agent gets its feeds from Supabase, receives each feed over SRT, logs
+every SCTE-35 cue and paired ad break as JSON lines on stdout, serves the
+stream unchanged as an SRT listener (port 9100 for the seed feed), and
+reports cues, breaks, per-minute stats and a heartbeat every 10 s back to
+Supabase.
+
+Run it against local Supabase and the test stream:
 
 ```sh
+supabase start && supabase db reset          # repo root; loads the seed
+docker compose -f dev/docker-compose.yml up -d
 cd agent
-cp agent.example.yaml agent.yaml   # once; agent.yaml is git-ignored
+cp .env.example .env.local                    # once; dev values, git-ignored
+set -a && . ./.env.local && set +a
+go run ./cmd/agent
 go test ./...
-go run ./cmd/agent -config agent.yaml
-go run ./cmd/agent -version
 ```
 
 Requires Go 1.26+ (the gots SCTE-35 library needs it).
 
-With the test stream running you should see, within a few minutes:
+Environment (see `agent/.env.example`):
 
-```
-{"level":"INFO","msg":"program found, cues on PID 0x1f0","event":"pmt",...}
-{"level":"INFO","msg":"Ad break start, event 101, 1m0s","event":"cue","cue":{...}}
-{"level":"INFO","msg":"Ad break (event 101) started","event":"break_started",...}
-{"level":"INFO","msg":"Ad break end, event 101","event":"cue",...}
-{"level":"INFO","msg":"Ad break (event 101) ended after 1m0.001s (cue_in)","event":"break_completed",...}
-```
+| Variable         | Meaning                                                      |
+| ---------------- | ------------------------------------------------------------ |
+| `AGENT_TOKEN`    | Agent token. The seed creates a dev agent with a fixed token. |
+| `SCTE_API_URL`   | Functions endpoint, `http://127.0.0.1:54321/functions/v1` locally |
+| `SCTE_STATE_DIR` | Config cache and event queue (default `./state`)             |
+| `SCTE_LOG_LEVEL` | `debug`, `info`, `warn` or `error`                           |
 
-Useful `event` values: `cue`, `break_started`, `break_completed`,
+What to expect:
+
+- Rows appear in `cue_events` and `breaks` (Studio: http://127.0.0.1:54323,
+  Table Editor). `agents.last_heartbeat` updates every ~10 s.
+  `feed_stats_minutely` gets a row per feed per minute.
+- If Supabase is unreachable, feeds keep running, events wait in
+  `state/queue/` (on disk, survives agent restarts) and are sent when it is
+  back. The agent starts from `state/config.json` if it cannot fetch config.
+- Config changes made in Supabase are noticed within ~30 s and logged as
+  `config_changed`; restart the agent to apply them (live reload is Phase 5).
+- A feed whose row is invalid (bad address, short passphrase) is skipped
+  with a `feed_invalid` log line; other feeds still start.
+
+Log `event` values: `cue`, `break_started`, `break_completed`,
 `break_cancelled`, `orphan_cue_in`, `pmt`, `pcr_discontinuity`,
-`input_connected`, `input_lost`, `receiver_connected`, `feed_stats`.
+`input_connected`, `input_lost`, `receiver_connected`, `feed_stats`,
+`config_loaded`, `config_from_cache`, `config_changed`,
+`control_plane_unreachable`, `events_resumed`, `event_rejected`.
 Filter with e.g. `go run ./cmd/agent | grep '"event":"break_completed"'`.
 
 Check the agent's output (port 9100, up to 4 receivers at once):
@@ -104,12 +123,6 @@ srt-live-transmit -q srt://127.0.0.1:9100 file://con | ffplay -   # watch it (se
 If the input goes away the agent logs `input_lost` after 5 s and keeps
 retrying (0.5 s backoff, doubling up to 10 s). Receivers on 9100 stay
 connected meanwhile.
-
-Input options (`agent.yaml`): `mode: caller` connects to the sender,
-`mode: listener` waits for it. For encryption set `passphrase_env` to the
-name of an environment variable (for example put `SRT_INPUT_PASSPHRASE=...`
-in `agent/.env.local` and export it) rather than writing the passphrase in
-the file.
 
 Golden-file tests decode `testdata/scte-loop-skeleton.ts` (all cues of the
 10-minute test loop, 1.5 MB). Regenerate after an intended output change:
@@ -134,12 +147,30 @@ pnpm --filter web build
 pnpm --filter web lint
 ```
 
-### Supabase (from Phase 2)
+### Supabase
 
 ```sh
-supabase start
-supabase db reset
+supabase start            # local stack (Docker); Studio at http://127.0.0.1:54323
+supabase db reset         # re-apply supabase/migrations and supabase/seed.sql
+supabase test db          # pgTAP tests in supabase/tests/database (RLS, ingest)
+dev/integration.sh        # agent <-> Edge Function integration tests
+pnpm gen:types            # regenerate database.types.ts after a migration
 ```
+
+Seed (local only): log in as `demo@example.com` / `demo-password` (admin of
+"Demo Org"). It also creates the dev agent, the "Test stream" feed
+(`127.0.0.1:9000`) and its output (`0.0.0.0:9100`).
+
+- Schema: `supabase/migrations/`. Every table has row-level security; users
+  see only their organization. Agent token hashes and SRT passphrases are
+  never readable by users. Config changes are recorded in `audit_log`.
+- Edge Functions (`supabase/functions/`): `agent-config`, `agent-events`,
+  `agent-heartbeat`. The agent authenticates with its token; the functions
+  use the service role key from the Edge runtime. That key never goes into
+  the agent or the browser.
+- The event payload contract is `packages/schema/agent-events.schema.json`.
+- If an Edge Function change does not show up locally, restart the runtime:
+  `docker restart supabase_edge_runtime_SCTESELECT`.
 
 ## Notes
 
