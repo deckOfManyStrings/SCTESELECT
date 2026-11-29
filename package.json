@@ -6,6 +6,6 @@
     "dev:web": "pnpm --filter web dev",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
-    "gen:types": "supabase gen types typescript --local > packages/schema/database.types.ts && cp packages/schema/database.types.ts supabase/functions/_shared/database.types.ts"
+    "gen:types": "supabase gen types typescript --local > packages/schema/database.types.ts && cp packages/schema/database.types.ts supabase/functions/_shared/database.types.ts && cp packages/schema/database.types.ts apps/web/src/lib/database.types.ts"
   }
 }
