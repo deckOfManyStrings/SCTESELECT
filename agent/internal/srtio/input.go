@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/haivision/srtgo"
@@ -28,6 +29,46 @@ type Input struct {
 	OnConnect func(remote string)
 	OnData    func(b []byte)
 	OnLost    func(err error)
+
+	mu  sync.Mutex
+	cur *srtgo.SrtSocket // connected socket, for Stats
+}
+
+// InputStats are SRT receive statistics since the previous Stats call
+// (libsrt resets its interval counters on each read), plus RTT now.
+type InputStats struct {
+	MbpsRecv        float64 `json:"mbps_recv"`
+	PacketsReceived int64   `json:"packets_received"`
+	PacketsLost     int     `json:"packets_lost"`
+	PacketsRetrans  int     `json:"packets_retransmitted"`
+	PacketsDropped  int     `json:"packets_dropped"`
+	RTTms           float64 `json:"rtt_ms"`
+	LatencyMS       int     `json:"latency_ms"`
+}
+
+// Stats returns receive statistics for the current connection; ok is false
+// when not connected. Call it from one place only (it resets the interval
+// counters).
+func (in *Input) Stats() (st InputStats, ok bool) {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	if in.cur == nil {
+		return st, false
+	}
+	s, err := in.cur.Stats()
+	if err != nil {
+		return st, false
+	}
+	return InputStats{
+		MbpsRecv: s.MbpsRecvRate, PacketsReceived: s.PktRecv, PacketsLost: s.PktRcvLoss,
+		PacketsRetrans: s.PktRcvRetrans, PacketsDropped: s.PktRcvDrop, RTTms: s.MsRTT, LatencyMS: s.MsRcvTsbPdDelay,
+	}, true
+}
+
+func (in *Input) setCurrent(s *srtgo.SrtSocket) {
+	in.mu.Lock()
+	in.cur = s
+	in.mu.Unlock()
 }
 
 func (in *Input) defaults() {
@@ -154,6 +195,8 @@ func (in *Input) runListener(ctx context.Context, host string, port uint16) erro
 // serve reads from a connected socket until it fails or goes quiet.
 func (in *Input) serve(ctx context.Context, s *srtgo.SrtSocket, remote string) {
 	in.Log.Info("input connected", "event", "input_connected", "address", in.Address, "remote", remote)
+	in.setCurrent(s)
+	defer in.setCurrent(nil)
 	in.OnConnect(remote)
 	buf := make([]byte, 1500)
 	var total uint64

@@ -255,14 +255,21 @@ type Status struct {
 	BytesIn        uint64 `json:"bytes_in"`
 	Cues           uint64 `json:"cues"`
 	Reconnects     uint64 `json:"input_reconnects"`
+	// SRT receive stats since the previous Status call (heartbeat interval).
+	SRT *srtio.InputStats `json:"srt,omitempty"`
 }
 
-// Status returns the feed's live state.
+// Status returns the feed's live state. Call it from one place (the
+// heartbeat): SRT interval counters reset on each call.
 func (f *Feed) Status() Status {
-	return Status{
+	st := Status{
 		FeedID: f.cfg.ID, Name: f.cfg.Name, InputConnected: f.Connected(), Receivers: f.Receivers(),
 		BytesIn: f.stats.bytesIn.Load(), Cues: f.stats.cues.Load(), Reconnects: f.stats.reconnects.Load(),
 	}
+	if s, ok := f.in.Stats(); ok {
+		st.SRT = &s
+	}
+	return st
 }
 
 // runStats emits a MinuteStats at each wall-clock minute boundary (or every

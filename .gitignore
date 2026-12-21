@@ -21,6 +21,7 @@ next-env.d.ts
 /agent/bin/
 /agent/agent
 /agent/state/
+/agent/state-cloud/
 *.exe
 *.test
 *.out
@@ -34,3 +35,4 @@ next-env.d.ts
 .vscode/*
 !.vscode/extensions.json
 .idea/
+/.taste-skill/

@@ -285,6 +285,14 @@ isOneToOne: false
 "audit_redact":
 { Args: { "r": Json }; Returns: Json
                            },
+"create_organization":
+{ Args: { "p_name": string }; Returns: string
+                           },
+"feed_overview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "agent_id": string,"agent_last_heartbeat": string,"agent_name": string,"agent_status": Json,"cues_last_hour": number,"enabled": boolean,"feed_id": string,"last_cue_at": string,"last_cue_summary": string,"name": string,"org_id": string
+            }[]
+                           },
 "has_org_role":
 { Args: { "p_min"?: Database["public"]['Enums']["member_role"],"p_org": string }; Returns: boolean
                            },

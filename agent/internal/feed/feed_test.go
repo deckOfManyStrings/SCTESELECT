@@ -145,6 +145,15 @@ func TestPassThroughEndToEnd(t *testing.T) {
 	stop := play()
 	check("round 1")
 
+	// Live SRT stats for the heartbeat: received packets since last call.
+	st := f.Status()
+	if st.SRT == nil || st.SRT.PacketsReceived == 0 || !st.InputConnected || st.Receivers != 1 {
+		t.Fatalf("status after round 1: %+v srt=%+v", st, st.SRT)
+	}
+	if again := f.Status(); again.SRT == nil || again.SRT.PacketsReceived >= st.SRT.PacketsReceived {
+		t.Fatalf("SRT interval counters did not reset: %+v then %+v", st.SRT, again.SRT)
+	}
+
 	// Source goes away and comes back: the feed must reconnect by itself
 	// and the receiver must stay connected throughout.
 	stop()

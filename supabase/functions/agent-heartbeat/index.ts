@@ -37,11 +37,36 @@ Deno.serve(async (req) => {
     return errorResponse(500, "could not record heartbeat");
   }
 
+  let configVersion: string | null = null;
   try {
     const config = await buildConfig(agent);
-    return json({ server_time: new Date().toISOString(), config_version: config.config_version });
-  } catch {
-    // The heartbeat itself was recorded; the version is a hint only.
-    return json({ server_time: new Date().toISOString(), config_version: null });
+    configVersion = config.config_version;
+    await broadcastLiveStats(config.feeds.map((f) => f.id), b.feeds);
+  } catch (e) {
+    // The heartbeat itself was recorded; the rest is best effort.
+    console.warn(JSON.stringify({ msg: "heartbeat extras failed", agent: agent.id, error: String(e) }));
   }
+  return json({ server_time: new Date().toISOString(), config_version: configVersion });
 });
+
+// Sends each feed's live status (SRT stats etc.) to the private Realtime
+// channel feed:<id>. Only members of the feed's organization can receive it
+// (policy on realtime.messages). Only this agent's own feeds are sent.
+async function broadcastLiveStats(ownFeeds: string[], reported: unknown): Promise<void> {
+  if (!Array.isArray(reported)) return;
+  const own = new Set(ownFeeds);
+  const at = new Date().toISOString();
+  const messages = reported
+    .filter((f): f is Record<string, unknown> => typeof f === "object" && f !== null && own.has(String(f.feed_id)))
+    .map((f) => ({ topic: `feed:${f.feed_id}`, event: "stats", payload: { ...f, at }, private: true }));
+  if (messages.length === 0) return;
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const res = await fetch(`${url}/realtime/v1/api/broadcast`, {
+    method: "POST",
+    headers: { "content-type": "application/json", apikey: key, authorization: `Bearer ${key}` },
+    body: JSON.stringify({ messages }),
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!res.ok) throw new Error(`broadcast returned ${res.status}: ${await res.text()}`);
+}

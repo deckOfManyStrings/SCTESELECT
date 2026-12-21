@@ -1,25 +1,118 @@
 @import "tailwindcss";
 
+/* Tokens from the "data terminal" app style (.taste-skill/app): dark by
+   default for long control-room sessions, with a light mapping that keeps
+   the same roles. Colour goes on data, never on chrome; the one accent is a
+   1px selection line. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ground: #171719;
+  --surface: #131217;
+  --raised: #212023;
+  --border: #2a2a2d;
+  --rule: #1f1e23;
+  --control: #3a3a3e;
+  --text: #ffffff;
+  --muted: #8a8c92;
+  --accent: #4a8ad6;
+  --positive: #44a282;
+  --negative: #e5566f;
+  --warning: #d9a441;
+  --program: #8a8c92;
+  --ad: #f2f2f3;
+  --pill-positive-bg: #1b2828;
+  --pill-positive-ink: #5fc39c;
+  --pill-negative-bg: #2c1a20;
+  --pill-negative-ink: #e5566f;
+  --pill-warning-bg: #2a2416;
+  --pill-warning-ink: #d9a441;
+  --pill-neutral-bg: #212023;
+  --pill-neutral-ink: #bdbdc0;
+  --shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+  color-scheme: dark;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-}
-
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --ground: #f4f4f5;
+    --surface: #ffffff;
+    --raised: #ececee;
+    --border: #e1e1e4;
+    --rule: #ececee;
+    --control: #c9c9ce;
+    --text: #111113;
+    --muted: #5f6168;
+    --accent: #2f6fbf;
+    --positive: #227a5e;
+    --negative: #c6364f;
+    --warning: #9a6a12;
+    --program: #9a9ca3;
+    --ad: #1f1f22;
+    --pill-positive-bg: #e3f1eb;
+    --pill-positive-ink: #1d6b52;
+    --pill-negative-bg: #fae6ea;
+    --pill-negative-ink: #b32d45;
+    --pill-warning-bg: #f7eedb;
+    --pill-warning-ink: #855b0d;
+    --pill-neutral-bg: #ececee;
+    --pill-neutral-ink: #45464c;
+    --shadow: 0 12px 28px rgba(17, 17, 19, 0.12);
+    color-scheme: light;
   }
 }
 
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-border: var(--border);
+  --color-rule: var(--rule);
+  --color-control: var(--control);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+  --font-sans: var(--font-public-sans), Inter, system-ui, sans-serif;
+  --radius-card: 6px;
+}
+
+html {
+  background: var(--ground);
+  color: var(--text);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Selection is always the same 1px accent line, as wide as its label. */
+.selected-line {
+  box-shadow: inset 0 -1px 0 var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@keyframes arrive {
+  from {
+    background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.row-arrive {
+  animation: arrive 2.4s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-arrive {
+    animation: none;
+  }
 }
